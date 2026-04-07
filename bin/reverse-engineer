@@ -25,8 +25,17 @@ if (!$autoloaded) {
 }
 
 try {
-    $options = getopt('', ['dry-run', 'force', 'only::', 'namespace::', 'output-dir::']);
+    $options = getopt('h', ['help', 'dry-run', 'force', 'only::', 'namespace::', 'output-dir::']);
+
+    if (array_key_exists('h', $options) || array_key_exists('help', $options)) {
+        echo ReverseEngineer::getHelp();
+        exit(0);
+    }
+
     $projectRoot = getcwd();
+    if ($projectRoot === false) {
+        throw new RuntimeException('Unable to determine current working directory.');
+    }
 
     $reverseEngineer = new ReverseEngineer($projectRoot);
     $reverseEngineer->parseOptions($options);
