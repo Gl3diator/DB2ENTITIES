@@ -52,6 +52,9 @@ Options:
   --output-dir=src/Entity    Set the output directory for generated entities
 
 Examples:
+  php bin/reverse-engineer --help
+  php bin/reverse-engineer --version
+  
   php bin/reverse-engineer
   php bin/reverse-engineer --dry-run
   php bin/reverse-engineer --only=users,roles
@@ -61,9 +64,25 @@ Examples:
 
 TXT;
     }
-    public static function getVersion(): string
+    
+    public static function getVersion(string $projectRoot): string
     {
-    return "DB2ENTITIES v1.0.0\n";
+    $gitDir = rtrim($projectRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.git';
+
+    if (is_dir($gitDir)) {
+        $command = sprintf(
+            'git -C %s describe --tags --abbrev=0 2>/dev/null',
+            escapeshellarg($projectRoot)
+        );
+
+        $tag = trim((string) shell_exec($command));
+
+        if ($tag !== '') {
+            return "DB2ENTITIES {$tag}\n";
+        }
+    }
+
+    return "DB2ENTITIES (dev)\n";
     }
 
     public function parseOptions(array $options): void
