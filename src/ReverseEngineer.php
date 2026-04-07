@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gl3diator\MysqlDoctrineEntityGenerator;
 
+use RuntimeException;
+
 class ReverseEngineer
 {
     private DatabaseConfigLoader $configLoader;
@@ -32,20 +34,75 @@ class ReverseEngineer
         $this->entityGenerator = new EntityGenerator($typeMapper, $namingHelper, $joinTableDetector);
     }
 
+    public static function getHelp(): string
+    {
+        return <<<TXT
+DB2ENTITIES
+
+Usage:
+  php bin/reverse-engineer [options]
+
+Options:
+  -h, --help                 Show this help message
+  -v, --version              Show version
+  --dry-run                  Preview generated entities without writing files
+  --force                    Overwrite existing entity files
+  --only=table1,table2       Generate only specific tables
+  --namespace="App\\Entity"  Set the namespace of generated entities
+  --output-dir=src/Entity    Set the output directory for generated entities
+
+Examples:
+  php bin/reverse-engineer --help
+  php bin/reverse-engineer --version
+  
+  php bin/reverse-engineer
+  php bin/reverse-engineer --dry-run
+  php bin/reverse-engineer --only=users,roles
+  php bin/reverse-engineer --namespace="App\\Entity"
+  php bin/reverse-engineer --output-dir=src/Entity
+  php bin/reverse-engineer --force
+
+TXT;
+    }
+    
+    public static function getVersion(string $projectRoot): string
+    {
+    $gitDir = rtrim($projectRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.git';
+
+    if (is_dir($gitDir)) {
+        $command = sprintf(
+            'git -C %s describe --tags --abbrev=0 2>/dev/null',
+            escapeshellarg($projectRoot)
+        );
+
+        $tag = trim((string) shell_exec($command));
+
+        if ($tag !== '') {
+            return "DB2ENTITIES {$tag}\n";
+        }
+    }
+
+    return "DB2ENTITIES (dev)\n";
+    }
+
     public function parseOptions(array $options): void
     {
         $this->dryRun = array_key_exists('dry-run', $options);
         $this->force = array_key_exists('force', $options);
 
         if (!empty($options['only'])) {
-            $this->onlyTables = array_values(array_filter(array_map('trim', explode(',', (string) $options['only']))));
+            $this->onlyTables = array_values(
+                array_filter(
+                    array_map('trim', explode(',', (string) $options['only']))
+                )
+            );
         }
 
-        if (isset($options['namespace'])) {
+        if (isset($options['namespace']) && $options['namespace'] !== '') {
             $this->namespace = (string) $options['namespace'];
         }
 
-        if (isset($options['output-dir'])) {
+        if (isset($options['output-dir']) && $options['output-dir'] !== '') {
             $this->outputDir = (string) $options['output-dir'];
         }
     }
@@ -53,7 +110,9 @@ class ReverseEngineer
     public function run(string $projectRoot): void
     {
         if (!is_dir($this->outputDir) && !$this->dryRun) {
-            mkdir($this->outputDir, 0775, true);
+            if (!mkdir($this->outputDir, 0775, true) && !is_dir($this->outputDir)) {
+                throw new RuntimeException(sprintf('Failed to create output directory: %s', $this->outputDir));
+            }
         }
 
         $config = $this->configLoader->load($projectRoot);
@@ -67,8 +126,7 @@ class ReverseEngineer
         }
 
         if ($tables === []) {
-            fwrite(STDERR, "No tables found for reverse engineering.\n");
-            exit(1);
+            throw new RuntimeException('No tables found for reverse engineering.');
         }
 
         $tableMeta = [];
@@ -109,9 +167,15 @@ class ReverseEngineer
                 continue;
             }
 
-            $code = $this->entityGenerator->generateEntityCode($meta, $tableMeta, $manyToMany, $this->namespace);
+            $code = $this->entityGenerator->generateEntityCode(
+                $meta,
+                $tableMeta,
+                $manyToMany,
+                $this->namespace
+            );
 
             $target = rtrim($this->outputDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $meta['className'] . '.php';
+
             if ($this->dryRun) {
                 echo "\n===== {$meta['className']} ({$table}) =====\n";
                 echo $code . "\n";
