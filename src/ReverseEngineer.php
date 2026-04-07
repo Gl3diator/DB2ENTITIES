@@ -44,6 +44,7 @@ Usage:
 
 Options:
   -h, --help                 Show this help message
+  -v, --version              Show version
   --dry-run                  Preview generated entities without writing files
   --force                    Overwrite existing entity files
   --only=table1,table2       Generate only specific tables
@@ -59,6 +60,10 @@ Examples:
   php bin/reverse-engineer --force
 
 TXT;
+    }
+    public static function getVersion(): string
+    {
+    return "DB2ENTITIES v1.0.0\n";
     }
 
     public function parseOptions(array $options): void

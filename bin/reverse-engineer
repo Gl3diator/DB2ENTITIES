@@ -25,11 +25,15 @@ if (!$autoloaded) {
 }
 
 try {
-    $options = getopt('h', ['help', 'dry-run', 'force', 'only::', 'namespace::', 'output-dir::']);
+    $options = getopt('hv', ['help', 'version', 'dry-run', 'force', 'only::', 'namespace::', 'output-dir::']);
 
     if (array_key_exists('h', $options) || array_key_exists('help', $options)) {
         echo ReverseEngineer::getHelp();
         exit(0);
+    }
+    if (array_key_exists('v', $options) || array_key_exists('version', $options)) {
+    echo ReverseEngineer::getVersion();
+    exit(0);
     }
 
     $projectRoot = getcwd();
