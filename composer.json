@@ -1,0 +1,33 @@
+{
+    "name": "gl3diator/mysql-doctrine-entity-generator",
+    "description": "A standalone CLI tool for generating Doctrine entities from existing MySQL/MariaDB database schemas",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Ghaith Ben Salah",
+            "email": "ghaithbensalah@proton.me"
+        }
+    ],
+    "require": {
+        "php": "^8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Gl3diator\\MysqlDoctrineEntityGenerator\\": "src/"
+        }
+    },
+    "bin": [
+        "bin/reverse-engineer"
+    ],
+    "keywords": [
+        "doctrine",
+        "mysql",
+        "mariadb",
+        "entity",
+        "generator",
+        "reverse-engineering",
+        "orm",
+        "symfony"
+    ]
+}

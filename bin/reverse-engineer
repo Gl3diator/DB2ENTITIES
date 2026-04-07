@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Gl3diator\MysqlDoctrineEntityGenerator\ReverseEngineer;
+
+$autoloadPaths = [
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../../../autoload.php',
+];
+
+$autoloaded = false;
+foreach ($autoloadPaths as $file) {
+    if (file_exists($file)) {
+        require_once $file;
+        $autoloaded = true;
+        break;
+    }
+}
+
+if (!$autoloaded) {
+    fwrite(STDERR, "Error: Unable to find Composer autoload.php. Please run 'composer install'.\n");
+    exit(1);
+}
+
+try {
+    $options = getopt('', ['dry-run', 'force', 'only::', 'namespace::', 'output-dir::']);
+    $projectRoot = getcwd();
+
+    $reverseEngineer = new ReverseEngineer($projectRoot);
+    $reverseEngineer->parseOptions($options);
+    $reverseEngineer->run($projectRoot);
+} catch (Throwable $e) {
+    fwrite(STDERR, "Error: {$e->getMessage()}\n");
+    exit(1);
+}
